@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>中学理科（化学・物理）小テスト</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" crossorigin="anonymous">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js" crossorigin="anonymous"></script>
+    <script defer
+      src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"
+      crossorigin="anonymous"
+      onload="
+        try {
+          renderMathInElement(document.body, {
+            delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$', right: '$', display: false},
+                {left: '\\(', right: '\\)', display: false},
+                {left: '\\[', right: '\\]', display: true}
+            ],
+            throwOnError: false
+          });
+        } catch (e) {
+          console.error('KaTeX auto-render onload failed:', e);
+        }
+      "></script>
+
+    <style>
+        /* Custom styles for the application */
+        body {
+            font-family: 'Helvetica Neue', 'Arial', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Meiryo', sans-serif;
+        }
+        .katex { font-size: 1.1em; }
+        .option-btn { transition: all 0.2s ease-in-out; }
+        .option-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .option-btn.selected { border-color: #3b82f6; background-color: #dbeafe; }
+        .option-btn.correct { background-color: #dcfce7; border-color: #22c55e; }
+        .option-btn.incorrect { background-color: #fee2e2; border-color: #ef4444; }
+        .toc-item.active { background-color: #e0f2fe; color: #0c4a6e; font-weight: bold; }
+        .toc-item.completed { background-color: #dcfce7; color: #166534; }
+        .progress-bar-inner { transition: width 0.5s ease-in-out; }
+        /* Hide default file input */
+        input[type="file"] {
+            display: none;
+        }
+        /* Teacher mode TOC styles */
+        .toc-topic-group summary {
+            font-weight: bold;
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 0.375rem;
+        }
+        .toc-topic-group summary:hover {
+            background-color: #f3f4f6;
+        }
+        .toc-question-btn {
+            text-align: left;
+            width: 100%;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.875rem;
+            border-radius: 0.375rem;
+        }
+        .toc-question-btn:hover {
+            background-color: #e0f2fe;
+        }
+        .toc-question-btn.active {
+            background-color: #bae6fd;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div id="app" class="flex flex-col md:flex-row min-h-screen">
+        <aside id="sidebar" class="w-full md:w-72 bg-white border-r border-gray-200 p-4 md:p-6">
+            <h2 id="toc-title" class="text-xl font-bold mb-4 text-gray-700">目次</h2>
+            <div id="toc" class="space-y-1">
+                </div>
+            <div id="sidebar-footer" class="mt-8">
+                <button id="end-quiz-btn" class="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-transform transform hover:scale-105">
+                    終了しレポートを作成
+                </button>
+                 <button id="exit-teacher-mode-btn" class="hidden w-full bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition-transform transform hover:scale-105">
+                    先生モードを終了
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 p-4 md:p-8">
+            <div id="quiz-container" class="max-w-4xl mx-auto">
+                <div class="mb-6 p-4 bg-white rounded-xl shadow">
+                    <p id="mode-indicator" class="text-sm font-bold text-purple-600"></p>
+                    <p class="text-sm text-gray-500">現在の単元</p>
+                    <h1 id="current-topic-title" class="text-2xl font-bold text-sky-800"></h1>
+                </div>
+
+                <div id="question-area" class="bg-white p-6 md:p-8 rounded-xl shadow-lg">
+                    <div id="question-text" class="text-lg leading-relaxed mb-6"></div>
+                    <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        </div>
+                    <div class="mt-8 text-center">
+                        <button id="check-answer-btn" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-10 rounded-lg shadow-lg transition-transform transform hover:scale-105 disabled:bg-gray-400 disabled:cursor-not-allowed disabled:transform-none" disabled>
+                            答え合わせ
+                        </button>
+                    </div>
+                </div>
+
+                <div id="explanation-area" class="hidden mt-6 bg-white p-6 md:p-8 rounded-xl shadow-lg border-t-8">
+                    <h2 id="result-title" class="text-3xl font-bold mb-4"></h2>
+                    <p class="font-bold mb-2 text-gray-700">正解：</p>
+                    <div id="correct-answer-text" class="mb-4 p-3 bg-gray-100 rounded-md"></div>
+                    <p class="font-bold mb-2 text-gray-700">解説：</p>
+                    <div id="explanation-text" class="leading-relaxed space-y-3"></div>
+                    <hr class="my-6">
+                    <div id="understanding-buttons" class="text-center">
+                        <p class="mb-4 font-semibold text-lg">この解説で理解できましたか？</p>
+                        <button onclick="app.handleUnderstanding(true)" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-lg mr-4 shadow-lg transition-transform transform hover:scale-105">理解できた</button>
+                        <button onclick="app.handleUnderstanding(false)" class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition-transform transform hover:scale-105">理解できなかった</button>
+                    </div>
+                     <div id="teacher-next-buttons" class="hidden text-center">
+                        <button onclick="app.jumpToNextQuestion()" class="bg-sky-500 hover:bg-sky-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition-transform transform hover:scale-105">次の問題へ</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="modal-overlay" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50">
+        <div id="start-modal" class="bg-white rounded-2xl shadow-2xl p-8 max-w-lg w-full text-center transform transition-all scale-100">
+            <h1 class="text-3xl font-bold text-sky-800 mb-4">化学・物理分野<br>理解度チェック</h1>
+            <p class="text-gray-600 mb-6">はじめに、モードを選択するか、出席番号と名前を入力してください。Google Classroomの課題にJSONファイルを添付して提出してください。</p>
+            <div class="space-y-4 mb-6">
+   	        <input type="text" id="student-class-input" placeholder="クラス (例: A)" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <input type="text" id="student-id-input" placeholder="出席番号" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <input type="text" id="student-name-input" placeholder="名前" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+		<select id="question-limit-select" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+<!--
+    <option value="10">10問だけ解く</option>
+    <option value="20">20問だけ解く</option>
+    <option value="30">30問だけ解く</option>
+-->
+    <option value="all">全問（51問）解く</option>
+</select>
+
+            </div>
+            <button id="start-btn" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg text-lg shadow-lg transition-transform transform hover:scale-105 mb-3">
+                学習を開始する
+            </button>
+            <button id="teacher-mode-btn" class="w-full bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 px-4 rounded-lg text-lg shadow-lg transition-transform transform hover:scale-105 mb-3">
+                先生モードで開始
+            </button>
+            <div class="grid grid-cols-2 gap-3">
+                <label for="load-progress-input" class="w-full cursor-pointer inline-block bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-4 rounded-lg text-lg shadow-lg transition-transform transform hover:scale-105">
+                    続きから再開
+                </label>
+                <input type="file" id="load-progress-input" accept=".json">
+                <label for="load-report-input" class="w-full cursor-pointer inline-block bg-gray-500 hover:bg-gray-600 text-white font-bold py-3 px-4 rounded-lg text-lg shadow-lg transition-transform transform hover:scale-105">
+                    レポート読込
+                </label>
+                <input type="file" id="load-report-input" accept=".json">
+            </div>
+        </div>
+        
+        <div id="report-modal" class="hidden bg-white rounded-2xl shadow-2xl p-8 max-w-4xl w-full transform transition-all scale-95 opacity-0 overflow-y-auto max-h-screen">
+            <h1 class="text-3xl font-bold text-sky-800 mb-2 text-center">学習レポート</h1>
+            <div id="report-student-info" class="text-center text-gray-600 mb-6"></div>
+            <div id="report-content" class="mb-6"></div>
+             <div id="report-review-content" class="mb-6">
+                </div>
+            <div id="report-teacher-mode-info" class="mb-6">
+                </div>
+            <div id="report-history-section" class="mb-6">
+                 </div>
+            <div class="flex flex-wrap justify-center gap-4 text-center">
+                 <button id="retry-quiz-btn" class="bg-orange-500 hover:bg-orange-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition-transform transform hover:scale-105">
+                    再度問題に挑戦
+                </button>
+                 <button id="review-btn" class="hidden bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition-transform transform hover:scale-105">
+                    復習を開始する
+                </button>
+                 <button id="save-progress-btn" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition-transform transform hover:scale-105">
+                    進捗を保存して最初の画面に戻る
+                </button>
+                 <button id="restart-btn" class="bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition-transform transform hover:scale-105">
+                    問題に戻る
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+<script>
+// Main application logic
+window.app = {
+    // Application state
+    state: {
+        studentClass: '',
+        studentId: '',
+        studentName: '',
+        startedAt: null,
+        resumedHistory: [],
+        currentTopicIndex: 0,
+        currentGroupIndex: 0,
+        topicGroups: [],
+        currentQuestion: null,
+        selectedAnswerIndex: null,
+        answeredCorrectly: false,
+        usedQuestionIds: new Set(),
+        reportData: {},
+        isReviewMode: false,
+        reviewQueue: [],
+        isTeacherMode: false,
+        teacherModeHistory: [], 
+        saveHistory: [],
+        attemptHistory: [], // 過去の周回結果を蓄積
+    },
+
+    // DOM Elements
+    elements: {
+        sidebar: document.getElementById('sidebar'),
+        toc: document.getElementById('toc'),
+        tocTitle: document.getElementById('toc-title'),
+        endQuizBtn: document.getElementById('end-quiz-btn'),
+        exitTeacherModeBtn: document.getElementById('exit-teacher-mode-btn'),
+        modeIndicator: document.getElementById('mode-indicator'),
+        currentTopicTitle: document.getElementById('current-topic-title'),
+        questionArea: document.getElementById('question-area'),
+        questionText: document.getElementById('question-text'),
+        optionsGrid: document.getElementById('options-grid'),
+        checkAnswerBtn: document.getElementById('check-answer-btn'),
+        explanationArea: document.getElementById('explanation-area'),
+        resultTitle: document.getElementById('result-title'),
+        correctAnswerText: document.getElementById('correct-answer-text'),
+        explanationText: document.getElementById('explanation-text'),
+        understandingButtons: document.getElementById('understanding-buttons'),
+        teacherNextButtons: document.getElementById('teacher-next-buttons'),
+        modalOverlay: document.getElementById('modal-overlay'),
+        startModal: document.getElementById('start-modal'),
+        reportModal: document.getElementById('report-modal'),
+        startBtn: document.getElementById('start-btn'),
+        teacherModeBtn: document.getElementById('teacher-mode-btn'), 
+        loadProgressInput: document.getElementById('load-progress-input'),
+        loadReportInput: document.getElementById('load-report-input'),
+        retryQuizBtn: document.getElementById('retry-quiz-btn'),
+        saveProgressBtn: document.getElementById('save-progress-btn'),
+        reviewBtn: document.getElementById('review-btn'),
+        restartBtn: document.getElementById('restart-btn'),
+        studentClassInput: document.getElementById('student-class-input'),
+        studentIdInput: document.getElementById('student-id-input'),
+        studentNameInput: document.getElementById('student-name-input'),
+        questionLimitSelect: document.getElementById('question-limit-select'),
+        reportStudentInfo: document.getElementById('report-student-info'),
+        reportContent: document.getElementById('report-content'),
+        reportReviewContent: document.getElementById('report-review-content'),
+        reportTeacherModeInfo: document.getElementById('report-teacher-mode-info'), 
+        reportHistorySection: document.getElementById('report-history-section'),
+    },
+
+    // KaTeX描画オプション
+    katexOptions: {
+        delimiters: [
+            {left: '$$', right: '$$', display: true},
+            {left: '$', right: '$', display: false},
+            {left: '\\(', right: '\\)', display: false},
+            {left: '\\[', right: '\\]', display: true}
+        ],
+        throwOnError: false
+    },
+
+    // ★ Data: J2_Science4_1.html の Q111〜Q161 に基づく問題データ（誤植・正解インデックス・解説の不整合を修正済み）
+    data: {
+        topics: [
+            "第4章 水溶液とイオン ②",
+            "第5章 酸とアルカリ ①",
+            "第5章 酸とアルカリ ②",
+            "第6章 化学電池"
+        ],
+        questions: [
+            {
+                "id": 111,
+                "topicIndex": 0,
+                "group": "q_111",
+                "question": "非電解質は水に溶けると，イオンに分かれるか。",
+                "options": [
+                    "分かれない",
+                    "分かれる",
+                    "分かれる物質と分かれない物質がある"
+                ],
+                "answer": 0,
+                "explanation": "水にとけても、陽イオンと陰イオンに分かれない物質を非電解質という。例えば、非電解質である砂糖は、陽イオンと陰イオンに分かれず、砂糖の粒子が目に見えないほど小さな粒子になり、水分子の間に広がっている。"
+            },
+            {
+                "id": 112,
+                "topicIndex": 0,
+                "group": "q_112",
+                "question": "塩化ナトリウムが水にとけて，イオンになるときのようすを表した次の式の（　　）にあてはまる化学式を1つ選べ。<br>NaCl　→　（　　）　+　Cl<sup>-</sup>",
+                "options": [
+                    "Na<sup>+</sup>",
+                    "Na<sup>2+</sup>",
+                    "Na<sup>-</sup>",
+                    "Na<sup>2-</sup>"
+                ],
+                "answer": 0,
+                "explanation": "塩化ナトリウムは水にとけると、ナトリウムイオン（Na<sup>+</sup>）と塩化物イオン（Cl<sup>-</sup>）に電離する。イオンになるときの式は NaCl → Na<sup>+</sup> + Cl<sup>-</sup> となる。"
+            },
+            {
+                "id": 113,
+                "topicIndex": 0,
+                "group": "q_113",
+                "question": "塩化水素が水にとけて，イオンになるときのようすを表した次の式の（　　）にあてはまる化学式を1つ選べ。<br>HCl　→　H<sup>+</sup>　+　（　　）",
+                "options": [
+                    "Cl<sup>2+</sup>",
+                    "Cl<sup>+</sup>",
+                    "Cl<sup>2-</sup>",
+                    "Cl<sup>-</sup>"
+                ],
+                "answer": 3,
+                "explanation": "塩化水素は水にとけると、水素イオン（H<sup>+</sup>）と塩化物イオン（Cl<sup>-</sup>）に電離する。イオンになるときの式は HCl → H<sup>+</sup> + Cl<sup>-</sup> となる。"
+            },
+            {
+                "id": 114,
+                "topicIndex": 0,
+                "group": "q_114",
+                "question": "水酸化ナトリウムが水にとけて，イオンになるときのようすを表した次の式の（　　）にあてはまる化学式を1つ選べ。<br>NaOH　→　Na<sup>+</sup>　+　（　　）",
+                "options": [
+                    "HO<sup>2-</sup>",
+                    "OH<sup>2-</sup>",
+                    "OH<sup>-</sup>",
+                    "HO<sup>-</sup>"
+                ],
+                "answer": 2,
+                "explanation": "水酸化ナトリウム（NaOH）は、ナトリウムイオン（Na<sup>+</sup>）と水酸化物イオン（OH<sup>-</sup>）に電離する。イオンになるときの式は NaOH → Na<sup>+</sup> + OH<sup>-</sup> となる。"
+            },
+            {
+                "id": 115,
+                "topicIndex": 0,
+                "group": "q_115",
+                "question": "塩化銅水溶液（すいようえき）に電流を流したときの，陽極で起こる塩化物イオンの反応について正しい記述を選べ。",
+                "options": [
+                    "電子を2個受けとって塩素になる。",
+                    "電子を2個失って塩素になる。",
+                    "電子を1個失って塩素原子になり，塩素原子が2個結びついて塩素になる。",
+                    "電子を1個受けとって塩素原子になり，塩素原子が2個結びついて塩素になる。"
+                ],
+                "answer": 2,
+                "explanation": "塩化銅水溶液に電流を流すと、陰イオンである塩化物イオン（Cl<sup>-</sup>）が陽極に移動し、陽極で電子を1個放出して塩素原子になり、塩素原子が2個結びついて塩素分子（Cl<sub>2</sub>）になる。"
+            },
+            {
+                "id": 116,
+                "topicIndex": 1,
+                "group": "q_116",
+                "question": "塩化水素の水溶液（すいようえき）は青色リトマス紙を何色に変えるか。",
+                "options": [
+                    "黄色",
+                    "赤色",
+                    "白色",
+                    "緑色"
+                ],
+                "answer": 1,
+                "explanation": "塩化水素の水溶液（塩酸）は酸性である。酸性の水溶液は、青色リトマス紙の色を赤色に変える。"
+            },
+            {
+                "id": 117,
+                "topicIndex": 1,
+                "group": "q_117",
+                "question": "緑色に調整したBTB溶液（ようえき）に酸性の水溶液（すいようえき）を加えると，何色を示すか。",
+                "options": [
+                    "黄色",
+                    "青色",
+                    "赤色"
+                ],
+                "answer": 0,
+                "explanation": "BTB溶液に酸性の水溶液を加えると、黄色になる。"
+            },
+            {
+                "id": 118,
+                "topicIndex": 1,
+                "group": "q_118",
+                "question": "水酸化ナトリウム水溶液（すいようえき）はBTB溶液（ようえき）を何色に変化させるか。",
+                "options": [
+                    "黄色",
+                    "青色",
+                    "赤色"
+                ],
+                "answer": 1,
+                "explanation": "水酸化ナトリウム水溶液はアルカリ性である。アルカリ性の水溶液にBTB溶液を加えると、青色になる。"
+            },
+            {
+                "id": 119,
+                "topicIndex": 1,
+                "group": "q_119",
+                "question": "無色のフェノールフタレイン溶液（ようえき）は，アルカリ性の水溶液（すいようえき）によって何色に変わるか。",
+                "options": [
+                    "黄色",
+                    "青色",
+                    "赤色",
+                    "緑色"
+                ],
+                "answer": 2,
+                "explanation": "アルカリ性の水溶液に無色のフェノールフタレイン溶液を加えると、赤色に変化する。"
+            },
+            {
+                "id": 120,
+                "topicIndex": 1,
+                "group": "q_120",
+                "question": "次のうち，BTB溶液（ようえき）を黄色に変えるのはどれか。",
+                "options": [
+                    "アンモニア水",
+                    "エタノール水溶液",
+                    "石灰水",
+                    "硫酸"
+                ],
+                "answer": 3,
+                "explanation": "硫酸は酸性の水溶液なので、BTB溶液を黄色に変える。なお、エタノール水溶液は中性、石灰水とアンモニア水はアルカリ性である。"
+            },
+            {
+                "id": 121,
+                "topicIndex": 1,
+                "group": "q_121",
+                "question": "次のうち，BTB溶液（ようえき）を青色に変えるのはどれか。",
+                "options": [
+                    "塩酸",
+                    "砂糖水",
+                    "石灰水"
+                ],
+                "answer": 2,
+                "explanation": "石灰水はアルカリ性の水溶液なので、BTB溶液を青色に変える。なお、砂糖水は中性、塩酸は酸性である。"
+            },
+            {
+                "id": 122,
+                "topicIndex": 1,
+                "group": "q_122",
+                "question": "次のうち，BTB溶液（ようえき）が緑色を示すのはどれか。",
+                "options": [
+                    "水酸化ナトリウム水溶液",
+                    "食塩水",
+                    "酢酸",
+                    "石灰水"
+                ],
+                "answer": 1,
+                "explanation": "食塩水は中性の水溶液なので、BTB溶液は緑色を示す。なお、酢酸は酸性、水酸化ナトリウム水溶液と石灰水はアルカリ性である。"
+            },
+            {
+                "id": 123,
+                "topicIndex": 1,
+                "group": "q_123",
+                "question": "酸っぱい味の原因物質である，電離（でんり）すると水素イオンを生じる物質を何というか。",
+                "options": [
+                    "アルカリ",
+                    "酸"
+                ],
+                "answer": 1,
+                "explanation": "水にとけると電離して水素イオン（H<sup>+</sup>）を生じる物質を酸という。"
+            },
+            {
+                "id": 124,
+                "topicIndex": 1,
+                "group": "q_124",
+                "question": "マグネシウムリボンを酸性の水溶液（すいようえき）に入れるとどんな反応が起こるか。",
+                "options": [
+                    "アンモニアが発生する",
+                    "酸素が発生する",
+                    "水素が発生する",
+                    "二酸化炭素が発生する",
+                    "変化しない"
+                ],
+                "answer": 2,
+                "explanation": "酸性の水溶液にマグネシウムリボンを入れると、反応して水素が発生する。"
+            },
+            {
+                "id": 125,
+                "topicIndex": 1,
+                "group": "q_125",
+                "question": "次の図のような装置で電圧（でんあつ）を加えると，リトマス紙はどちら側の色が変化するか。<br><img src='Figs/q125.png' alt='図' class='mt-4 max-w-full h-auto rounded-lg shadow-md'>",
+                "options": [
+                    "陰極側",
+                    "陽極側"
+                ],
+                "answer": 0,
+                "explanation": "酸性の水溶液（うすい塩酸）には、陽イオンである水素イオン（H<sup>+</sup>）が存在する。青色リトマス紙の色を赤色に変えるのは水素イオンである。電圧を加えると、＋の電気を帯びている水素イオンは陰極に引かれて移動するので、青色リトマス紙の陰極側が赤くなる。"
+            },
+            {
+                "id": 126,
+                "topicIndex": 1,
+                "group": "q_126",
+                "question": "酸性の水溶液に共通して含まれるイオンは何か。",
+                "options": [
+                    "ナトリウムイオン",
+                    "塩化物イオン",
+                    "水酸化物イオン",
+                    "水素イオン"
+                ],
+                "answer": 3,
+                "explanation": "酸性の水溶液には、陽イオンである水素イオン（H<sup>+</sup>）が共通して存在する。青色リトマス紙の色を赤色に変えるのも水素イオンである。"
+            },
+            {
+                "id": 127,
+                "topicIndex": 1,
+                "group": "q_127",
+                "question": "マグネシウムリボンをアルカリ性の水溶液（すいようえき）に入れるとどんな反応が起こるか。",
+                "options": [
+                    "アンモニアが発生する",
+                    "酸素が発生する",
+                    "水素が発生する",
+                    "変化しない（反応しない）"
+                ],
+                "answer": 3,
+                "explanation": "アルカリ性の水溶液にマグネシウムリボンを加えても反応しないので、変化は見られない。"
+            },
+            {
+                "id": 128,
+                "topicIndex": 1,
+                "group": "q_128",
+                "question": "次の図のような装置で電圧（でんあつ）を加えると，リトマス紙の何極側の色が変わるか。<br><img src='Figs/q128.png' alt='図' class='mt-4 max-w-full h-auto rounded-lg shadow-md'>",
+                "options": [
+                    "陰極側",
+                    "陽極側"
+                ],
+                "answer": 1,
+                "explanation": "水酸化ナトリウム水溶液には、陰イオンである水酸化物イオン（OH<sup>-</sup>）がふくまれている。電圧を加えると、－の電気を帯びている水酸化物イオンは陽極に引かれて移動するので、赤色リトマス紙の陽極側が青くなる。"
+            },
+            {
+                "id": 129,
+                "topicIndex": 1,
+                "group": "q_129",
+                "question": "アルカリ性の水溶液に共通して含まれるイオンは何か。",
+                "options": [
+                    "ナトリウムイオン",
+                    "塩化物イオン",
+                    "水酸化物イオン",
+                    "水素イオン"
+                ],
+                "answer": 2,
+                "explanation": "アルカリ性の水溶液には、陰イオンである水酸化物イオン（OH<sup>-</sup>）が共通して存在する。赤色リトマス紙の色を青色に変えるのも水酸化物イオンである。"
+            },
+            {
+                "id": 130,
+                "topicIndex": 2,
+                "group": "q_130",
+                "question": "酸性・アルカリ性の強さは，（　　）の値で表すことができる。（　　）にあてはまる語句を，アルファベットで答えよ。",
+                "options": [
+                    "am",
+                    "pc",
+                    "pH",
+                    "pm"
+                ],
+                "answer": 2,
+                "explanation": "水溶液の酸性やアルカリ性の強さは、pH（ピーエイチ）という値の数字で表す。"
+            },
+            {
+                "id": 131,
+                "topicIndex": 2,
+                "group": "q_131",
+                "question": "水溶液のpH（ピーエイチ）の値が7であるのは，何性か。",
+                "options": [
+                    "アルカリ性",
+                    "酸性",
+                    "中性"
+                ],
+                "answer": 2,
+                "explanation": "pHが7のとき、水溶液は中性である。なお、7より小さいと酸性、7より大きいとアルカリ性となる。"
+            },
+            {
+                "id": 132,
+                "topicIndex": 2,
+                "group": "q_132",
+                "question": "次のうち，酸性・中性・アルカリ性を調べる指示薬（しじやく）でないのはどれか。",
+                "options": [
+                    "BTB溶液",
+                    "フェノールフタレイン溶液",
+                    "ムラサキキャベツ液",
+                    "ヨウ素液"
+                ],
+                "answer": 3,
+                "explanation": "ヨウ素液はデンプンを検出する指示薬で、水溶液の酸性・中性・アルカリ性を判断することはできない。"
+            },
+            {
+                "id": 133,
+                "topicIndex": 2,
+                "group": "q_133",
+                "question": "酸性とアルカリ性の水溶液を混ぜ合わせると，水と塩（えん）が発生する。おたがいの性質を打ち消し合うこの反応を何というか。",
+                "options": [
+                    "還元",
+                    "凝結",
+                    "酸化",
+                    "蒸発",
+                    "中和",
+                    "溶解"
+                ],
+                "answer": 4,
+                "explanation": "酸の水溶液とアルカリの水溶液を混ぜ合わせると、酸の水素イオン（H<sup>+</sup>）とアルカリの水酸化物イオン（OH<sup>-</sup>）が結びついて水（H<sub>2</sub>O）になり、たがいの性質を打ち消しあう。この反応を中和という。"
+            },
+            {
+                "id": 134,
+                "topicIndex": 2,
+                "group": "q_134",
+                "question": "うすい塩酸にうすい水酸化ナトリウム水溶液（すいようえき）を加え続けると，その性質はどのように変化していくか。",
+                "options": [
+                    "アルカリ性→中性→酸性",
+                    "酸性→中性→アルカリ性",
+                    "酸性→アルカリ性→中性",
+                    "アルカリ性→酸性→中性"
+                ],
+                "answer": 1,
+                "explanation": "うすい塩酸は酸性である。うすい水酸化ナトリウム水溶液を少しずつ加えていくと、中和が起こり、性質は中性に近づく。完全に中和した後は、水溶液中の水酸化物イオンの数が増えていき、性質はアルカリ性になる。よって、酸性→中性→アルカリ性と変化する。"
+            },
+            {
+                "id": 135,
+                "topicIndex": 2,
+                "group": "q_135",
+                "question": "BTB溶液を加えたうすい塩酸に，うすい水酸化ナトリウム水溶液（すいようえき）を加え続けると，水溶液の色はどのように変化していくか。",
+                "options": [
+                    "黄色→緑色→青色",
+                    "青色→黄色→緑色",
+                    "青色→緑色→黄色",
+                    "黄色→青色→緑色"
+                ],
+                "answer": 0,
+                "explanation": "うすい塩酸は酸性であるため、BTB溶液を加えると黄色になる。うすい水酸化ナトリウム水溶液を少しずつ加えていくと、中和が起こり、中性になると緑色になる。完全に中和した後はアルカリ性になり、青色になる。よって、黄色→緑色→青色と変化する。"
+            },
+            {
+                "id": 136,
+                "topicIndex": 2,
+                "group": "q_136",
+                "question": "次の図は，うすい塩酸にうすい水酸化ナトリウム水溶液（すいようえき）を加えていったときのイオンの変化をモデルで表している。Bの水溶液は何性であるか。<br><img src='Figs/q136.png' alt='図' class='mt-4 max-w-full h-auto rounded-lg shadow-md'>",
+                "options": [
+                    "アルカリ性",
+                    "酸性",
+                    "中性"
+                ],
+                "answer": 2,
+                "explanation": "Bの水溶液には、酸性を示すもととなる水素イオン（H<sup>+</sup>）もアルカリ性を示すもととなる水酸化物イオン（OH<sup>-</sup>）もないので、中性である。"
+            },
+            {
+                "id": 137,
+                "topicIndex": 2,
+                "group": "q_137",
+                "question": "うすい塩酸とうすい水酸化ナトリウム水溶液（すいようえき）を混ぜ合わせ，完全に中和させる。この水溶液を少量とり出し水を蒸発させると，白い固体の結晶が得られた。この固体は何か。",
+                "options": [
+                    "塩化ナトリウム（食塩）",
+                    "砂糖",
+                    "硝酸カリウム",
+                    "硫酸バリウム"
+                ],
+                "answer": 0,
+                "explanation": "塩酸と水酸化ナトリウム水溶液を中和させた液体から水を蒸発させると、塩化水素の陰イオンである塩化物イオン（Cl<sup>-</sup>）と、水酸化ナトリウムの陽イオンであるナトリウムイオン（Na<sup>+</sup>）が結びついて、塩化ナトリウム（食塩）ができる。塩化ナトリウムの結晶は立方体の形をした白い結晶である。"
+            },
+            {
+                "id": 138,
+                "topicIndex": 2,
+                "group": "q_138",
+                "question": "中和（ちゅうわ）では，酸の（　ア　）イオンとアルカリの（　イ　）イオンが結びついてできた物質を，一般に塩（えん）という。ア・イにあてはまる言葉を答えよ。",
+                "options": [
+                    "ア：陰　イ：陰",
+                    "ア：陰　イ：陽",
+                    "ア：陽　イ：陰",
+                    "ア：陽　イ：陽"
+                ],
+                "answer": 1,
+                "explanation": "中和では、酸の陰イオン（例：塩酸の塩化物イオン Cl<sup>-</sup>）とアルカリの陽イオン（例：水酸化ナトリウムのナトリウムイオン Na<sup>+</sup>）が結びついて塩（例：塩化ナトリウム NaCl）ができる。"
+            },
+            {
+                "id": 139,
+                "topicIndex": 2,
+                "group": "q_139",
+                "question": "硝酸と水酸化カリウムを混ぜて中和させると得られる塩（えん）は何か。",
+                "options": [
+                    "硝酸カリウム",
+                    "硝酸ナトリウム",
+                    "炭酸カリウム",
+                    "炭酸ナトリウム",
+                    "硫酸カリウム",
+                    "硫酸バリウム"
+                ],
+                "answer": 0,
+                "explanation": "硝酸と水酸化カリウム水溶液を反応させると、硝酸の硝酸イオン（NO<sub>3</sub><sup>-</sup>）と水酸化カリウムのカリウムイオン（K<sup>+</sup>）が結びついて、硝酸カリウムができる。"
+            },
+            {
+                "id": 140,
+                "topicIndex": 2,
+                "group": "q_140",
+                "question": "次の硝酸と水酸化カリウムの中和の化学反応式で，（　　）にあてはまるものを1つ選べ。<br>HNO<sub>3</sub>　+　KOH　→　（　　）　+　H<sub>2</sub>O",
+                "options": [
+                    "KHO<sub>2</sub>",
+                    "KHO<sub>3</sub>",
+                    "KNO<sub>3</sub>",
+                    "KNO<sub>4</sub>"
+                ],
+                "answer": 2,
+                "explanation": "硝酸と水酸化カリウム水溶液を反応させると、硝酸カリウム（KNO<sub>3</sub>）と水ができる。よって、化学反応式は HNO<sub>3</sub> + KOH → KNO<sub>3</sub> + H<sub>2</sub>O となる。"
+            },
+            {
+                "id": 141,
+                "topicIndex": 2,
+                "group": "q_141",
+                "question": "硫酸と水酸化バリウム水溶液を混ぜ合わせたときに得られる塩（えん）は何か。",
+                "options": [
+                    "硝酸カリウム",
+                    "硝酸ナトリウム",
+                    "炭酸カルシウム",
+                    "炭酸ナトリウム",
+                    "硫酸カリウム",
+                    "硫酸バリウム"
+                ],
+                "answer": 5,
+                "explanation": "硫酸に水酸化バリウム水溶液を入れると、硫酸の硫酸イオン（SO<sub>4</sub><sup>2-</sup>）と水酸化バリウムのバリウムイオン（Ba<sup>2+</sup>）が結びついて、硫酸バリウムができる。"
+            },
+            {
+                "id": 142,
+                "topicIndex": 2,
+                "group": "q_142",
+                "question": "次の硫酸と水酸化バリウムの中和の化学反応式で，（　　）にあてはまるものを1つ選べ。<br>H<sub>2</sub>SO<sub>4</sub>　+　Ba(OH)<sub>2</sub>　→　（　　）　+　2H<sub>2</sub>O",
+                "options": [
+                    "BaSO<sub>4</sub>",
+                    "BaH<sub>2</sub>O",
+                    "BaHO<sub>4</sub>",
+                    "2BaSO<sub>4</sub>"
+                ],
+                "answer": 0,
+                "explanation": "硫酸と水酸化バリウム水溶液を反応させると、硫酸バリウム（BaSO<sub>4</sub>）と水ができる。よって、化学反応式は H<sub>2</sub>SO<sub>4</sub> + Ba(OH)<sub>2</sub> → BaSO<sub>4</sub> + 2H<sub>2</sub>O となる。"
+            },
+            {
+                "id": 143,
+                "topicIndex": 2,
+                "group": "q_143",
+                "question": "炭酸水と水酸化カルシウム水溶液を混ぜ合わせたときに得られる塩（えん）は何か。",
+                "options": [
+                    "硝酸カリウム",
+                    "硝酸ナトリウム",
+                    "炭酸カルシウム",
+                    "炭酸ナトリウム",
+                    "硫酸カリウム",
+                    "硫酸バリウム"
+                ],
+                "answer": 2,
+                "explanation": "水酸化カルシウム水溶液に炭酸水を入れると、水酸化カルシウムのカルシウムイオン（Ca<sup>2+</sup>）と炭酸の炭酸イオン（CO<sub>3</sub><sup>2-</sup>）が結びついて、炭酸カルシウムができる。"
+            },
+            {
+                "id": 144,
+                "topicIndex": 2,
+                "group": "q_144",
+                "question": "次の炭酸水と水酸化カルシウムの中和の化学反応式で，（　　）にあてはまるものを1つ選べ。<br>H<sub>2</sub>CO<sub>3</sub>　+　Ca(OH)<sub>2</sub>　→　（　　）　+　2H<sub>2</sub>O",
+                "options": [
+                    "CaCO<sub>2</sub>",
+                    "CaCO<sub>3</sub>",
+                    "2CaCO<sub>3</sub>",
+                    "2CaCO<sub>2</sub>"
+                ],
+                "answer": 1,
+                "explanation": "炭酸水と水酸化カルシウム水溶液を反応させると、炭酸カルシウム（CaCO<sub>3</sub>）と水ができる。よって、化学反応式は H<sub>2</sub>CO<sub>3</sub> + Ca(OH)<sub>2</sub> → CaCO<sub>3</sub> + 2H<sub>2</sub>O となる。"
+            },
+            {
+                "id": 145,
+                "topicIndex": 2,
+                "group": "q_145",
+                "question": "酸とアルカリを混ぜたとき沈殿（ちんでん）ができるのは，中和されてできた塩（えん）が（　　）だからである。（　　）にあてはまる言葉を答えよ。",
+                "options": [
+                    "電解質",
+                    "非電解質"
+                ],
+                "answer": 1,
+                "explanation": "中和によってできる塩が水にとけにくい（非電解質の）とき、塩は水にとけないため、沈殿となる。"
+            },
+            {
+                "id": 146,
+                "topicIndex": 3,
+                "group": "q_146",
+                "question": "電解質（でんかいしつ）の水溶液（すいようえき）に同じ種類の金属を2枚入れて導線でつなげば，電気エネルギーはとり出せるか，とり出せないか。",
+                "options": [
+                    "とり出せる",
+                    "とり出せない"
+                ],
+                "answer": 1,
+                "explanation": "電池になる条件は、電解質の水溶液に2種類の異なる金属板を入れて導線でつなぐことである。同じ種類の金属板を2枚入れて導線でつないでも、電気エネルギーはとり出せない。"
+            },
+            {
+                "id": 147,
+                "topicIndex": 3,
+                "group": "q_147",
+                "question": "次のうち，異なる種類の金属板を2枚入れて導線でつなぐと電流が流れる水溶液（すいようえき）は，何種類あるか。<br>食塩水　　砂糖水　　レモン汁　　エタノール水溶液　　うすい水酸化ナトリウム水溶液",
+                "options": [
+                    "1種類",
+                    "2種類",
+                    "3種類",
+                    "4種類",
+                    "5種類"
+                ],
+                "answer": 2,
+                "explanation": "電池をつくるには電解質の水溶液が必要である。このうち食塩水、レモン汁、うすい水酸化ナトリウム水溶液の3種類が電解質の水溶液であり、電流が流れる。（砂糖水とエタノール水溶液は非電解質の水溶液である。）"
+            },
+            {
+                "id": 148,
+                "topicIndex": 3,
+                "group": "q_148",
+                "question": "水溶液（すいようえき）に種類の異なる2枚の金属板をさして導線でつないだとき，電流が流れるのは電解質（でんかいしつ）の水溶液と非電解質の水溶液のどちらか。",
+                "options": [
+                    "非電解質の水溶液",
+                    "電解質の水溶液"
+                ],
+                "answer": 1,
+                "explanation": "電解質の水溶液に種類の異なる2枚の金属板を入れ、導線でつなぐと電池になり電流が流れる。"
+            },
+            {
+                "id": 149,
+                "topicIndex": 3,
+                "group": "q_149",
+                "question": "うすい塩酸に銅板と亜鉛板を入れた化学電池では，銅板が＋極，亜鉛板が－極になるが，この金属板の組み合わせを変えることによって，＋極，－極は変わるか，変わらないか。",
+                "options": [
+                    "変わる",
+                    "変わらない"
+                ],
+                "answer": 0,
+                "explanation": "2種類の金属板では、よりイオンになりやすい方が－極になるため、金属板の組み合わせによって＋極・－極になる金属板は変わる。"
+            },
+            {
+                "id": 150,
+                "topicIndex": 3,
+                "group": "q_150",
+                "question": "硫酸銅水溶液（りゅうさんどうすいようえき）にマグネシウム板を入れると，イオンへのなりやすさからマグネシウム原子はマグネシウムイオンになるが，銅イオンは何になるか，または，変化しないか。",
+                "options": [
+                    "酸化銅",
+                    "銅原子",
+                    "変化しない"
+                ],
+                "answer": 1,
+                "explanation": "マグネシウムと銅ではマグネシウムの方がイオンになりやすいため、マグネシウム原子は電子を2個放出してマグネシウムイオン（Mg<sup>2+</sup>）になり、水溶液中にとけ出す。水溶液中の銅イオン（Cu<sup>2+</sup>）は電子を2個受けとり、銅原子（Cu）になってマグネシウム板に付着する。"
+            },
+            {
+                "id": 151,
+                "topicIndex": 3,
+                "group": "q_151",
+                "question": "硫酸（りゅうさん）マグネシウム水溶液（すいようえき）に亜鉛（あえん）板を入れると，イオンへのなりやすさからマグネシウムイオンはそのままであるが，亜鉛板は何になるか，または，変化しないか。",
+                "options": [
+                    "亜鉛イオン",
+                    "酸化亜鉛",
+                    "変化しない"
+                ],
+                "answer": 2,
+                "explanation": "マグネシウムと亜鉛ではマグネシウムの方がイオンになりやすいので、水溶液中のマグネシウムイオンはマグネシウムイオンのままで、亜鉛板に変化は起こらない。"
+            },
+            {
+                "id": 152,
+                "topicIndex": 3,
+                "group": "q_152",
+                "question": "うすい塩酸に銅板と亜鉛（あえん）板を入れた電池で，亜鉛と銅のどちらがイオンになるか。",
+                "options": [
+                    "亜鉛",
+                    "銅"
+                ],
+                "answer": 0,
+                "explanation": "亜鉛と銅では亜鉛の方がイオンになりやすいため、亜鉛原子が電子を2個放出して亜鉛イオン（Zn<sup>2+</sup>）になり、水溶液中にとけ出す。"
+            },
+            {
+                "id": 153,
+                "topicIndex": 3,
+                "group": "q_153",
+                "question": "うすい塩酸に銅板と亜鉛（あえん）板を入れた電池で，－（マイナス）極になるのは銅板と亜鉛板のどちらか。",
+                "options": [
+                    "亜鉛板",
+                    "銅板"
+                ],
+                "answer": 0,
+                "explanation": "亜鉛と銅では亜鉛の方がイオンになりやすいため、亜鉛原子が電子を2個放出して亜鉛イオン（Zn<sup>2+</sup>）になり、水溶液中にとけ出す。電子は導線を通って銅板に移動する。電子の移動の向きと電流の流れる向きは逆であり、電流は銅板から亜鉛板に流れるため、－極になるのは亜鉛板である。"
+            },
+            {
+                "id": 154,
+                "topicIndex": 3,
+                "group": "q_154",
+                "question": "うすい塩酸に銅板と亜鉛（あえん）板を入れた電池で電流をとり出すと，銅板から何が発生するか。",
+                "options": [
+                    "アンモニア",
+                    "塩化水素",
+                    "酸素",
+                    "水素",
+                    "二酸化炭素"
+                ],
+                "answer": 3,
+                "explanation": "亜鉛原子が放出した電子は導線を通って銅板に移動する。銅板では、水溶液中の水素イオン（H<sup>+</sup>）が電子を1個受けとって水素原子になり、水素原子が2個結びついて水素分子（H<sub>2</sub>）になる。よって、銅板から水素（気体）が発生する。"
+            },
+            {
+                "id": 155,
+                "topicIndex": 3,
+                "group": "q_155",
+                "question": "次の図のような電池で，水溶液中で増えていくのは亜鉛（あえん）イオンであるが，減っていくイオンはどれか。<br><img src='Figs/q155.png' alt='図' class='mt-4 max-w-full h-auto rounded-lg shadow-md'>",
+                "options": [
+                    "銅イオン",
+                    "水素イオン",
+                    "硫酸イオン",
+                    "硫酸イオンと銅イオン"
+                ],
+                "answer": 1,
+                "explanation": "亜鉛原子は電子を2個放出して亜鉛イオン（Zn<sup>2+</sup>）になって水溶液中にとけ出すので、水溶液中の亜鉛イオンは増えていく。一方、水溶液中の水素イオン（H<sup>+</sup>）は銅板で電子を受けとり、水素分子（H<sub>2</sub>）になって気体として空気中に出ていくので、水素イオンは減っていく。"
+            },
+            {
+                "id": 156,
+                "topicIndex": 3,
+                "group": "q_156",
+                "question": "セロハン膜などでへだてた硫酸亜鉛水溶液（りゅうさんあえんすいようえき）に亜鉛板，硫酸銅水溶液に銅板を入れてつくった電池を何というか。",
+                "options": [
+                    "ダニエル電池",
+                    "燃料電池",
+                    "木炭電池"
+                ],
+                "answer": 0,
+                "explanation": "セロハン膜や素焼きの容器などで硫酸亜鉛水溶液と硫酸銅水溶液をへだて、それぞれに亜鉛板と銅板を入れてつくった電池をダニエル電池という。ボルタ電池の、可燃性の水素が発生したり電圧がすぐに低下したりする問題点を改良した電池である。"
+            },
+            {
+                "id": 157,
+                "topicIndex": 3,
+                "group": "q_157",
+                "question": "ダニエル電池では，亜鉛と銅のどちらがイオンになりやすいか。",
+                "options": [
+                    "どちらも同じ",
+                    "亜鉛",
+                    "銅"
+                ],
+                "answer": 1,
+                "explanation": "亜鉛と銅では、亜鉛の方がイオンになりやすい。"
+            },
+            {
+                "id": 158,
+                "topicIndex": 3,
+                "group": "q_158",
+                "question": "ダニエル電池で，－極になるのは亜鉛板と銅板のどちらか。",
+                "options": [
+                    "亜鉛板",
+                    "銅板"
+                ],
+                "answer": 0,
+                "explanation": "亜鉛と銅では亜鉛の方がイオンになりやすい。電池では、イオンになりやすい金属が電子を放出するので－極になる。よって亜鉛板が－極になる。"
+            },
+            {
+                "id": 159,
+                "topicIndex": 3,
+                "group": "q_159",
+                "question": "ダニエル電池における，電子が移動する方向と電流の向きについて正しい組み合わせを選べ。",
+                "options": [
+                    "電子：亜鉛板から銅板　電流：銅板から亜鉛板",
+                    "電子：銅板から亜鉛板　電流：亜鉛板から銅板"
+                ],
+                "answer": 0,
+                "explanation": "亜鉛板では亜鉛原子が電子を2個放出して亜鉛イオン（Zn<sup>2+</sup>）になる。電子は導線を通って銅板に移動するので、電子の移動する向きは「亜鉛板→銅板」、電流の向きはその逆の「銅板→亜鉛板」である。"
+            },
+            {
+                "id": 160,
+                "topicIndex": 3,
+                "group": "q_160",
+                "question": "次のうち，一次電池（いちじでんち）（一度使い切ると再使用できない電池）はどれか。",
+                "options": [
+                    "マンガン乾電池",
+                    "リチウムイオン電池",
+                    "鉛蓄電池"
+                ],
+                "answer": 0,
+                "explanation": "マンガン乾電池は一次電池である。リチウムイオン電池、鉛蓄電池は充電してくり返し使える二次電池である。"
+            },
+            {
+                "id": 161,
+                "topicIndex": 3,
+                "group": "q_161",
+                "question": "次のうち，二次電池（にじでんち）（充電してくり返し使うことのできる電池）はどれか。",
+                "options": [
+                    "アルカリ乾電池",
+                    "ニッケル水素電池",
+                    "酸化銀電池"
+                ],
+                "answer": 1,
+                "explanation": "ニッケル水素電池は二次電池である。酸化銀電池、アルカリ乾電池は一次電池である。"
+            }
+        ]
+    },
+
+    // Initialization
+    init() {
+        this.elements.startBtn.addEventListener('click', () => this.startQuiz());
+        this.elements.teacherModeBtn.addEventListener('click', () => this.startTeacherMode());
+        this.elements.checkAnswerBtn.addEventListener('click', () => this.checkAnswer());
+        this.elements.endQuizBtn.addEventListener('click', () => this.generateReport());
+        this.elements.exitTeacherModeBtn.addEventListener('click', () => this.returnToStart());
+        this.elements.loadProgressInput.addEventListener('change', (e) => this.loadProgress(e));
+        this.elements.loadReportInput.addEventListener('change', (e) => this.loadReport(e));
+        this.elements.retryQuizBtn.addEventListener('click', () => this.retryQuiz());
+        this.elements.saveProgressBtn.addEventListener('click', () => {
+            this.saveProgress();
+            this.returnToStart();
+        });
+        this.elements.reviewBtn.addEventListener('click', () => this.startReview());
+        this.elements.restartBtn.addEventListener('click', () => {
+            this.elements.modalOverlay.style.display = 'none';
+        });
+
+        this.renderTOC();
+    },
+
+    // Start the quiz for students
+    startQuiz(isLoaded = false) {
+        this.state.isTeacherMode = false;
+        if (!isLoaded) {
+            this.state.studentClass = this.elements.studentClassInput.value;
+            this.state.studentId = this.elements.studentIdInput.value;
+            this.state.studentName = this.elements.studentNameInput.value;
+            
+            const limitVal = this.elements.questionLimitSelect.value;
+            this.state.questionLimit = limitVal === 'all' ? Infinity : parseInt(limitVal, 10);
+            this.state.questionCount = 0;
+            
+            if (!this.state.studentClass || !this.state.studentId || !this.state.studentName) {
+                alert('クラス、出席番号、名前を入力してください。');
+                return;
+            }
+            this.state.startedAt = new Date().toISOString();
+            this.state.resumedHistory = [];
+            this.state.attemptHistory = [];
+            this.state.currentTopicIndex = 0;
+            this.state.usedQuestionIds.clear();
+            this.initializeReportData();
+        }
+        this.elements.modalOverlay.style.display = 'none';
+        this.updateUIVisibility();
+        this.loadTopic(this.state.currentTopicIndex);
+    },
+
+    // Start in teacher mode
+    startTeacherMode() {
+        this.state.isTeacherMode = true;
+        this.state.teacherModeHistory.push(new Date().toISOString()); 
+        this.elements.modalOverlay.style.display = 'none';
+        this.updateUIVisibility();
+        this.renderTOC();
+        this.jumpToQuestion(this.data.questions[0].id);
+    },
+    
+    // Jump to a specific question
+    jumpToQuestion(questionId) {
+        const q = this.data.questions.find(q => q.id === questionId);
+        if (q) {
+            this.state.currentQuestion = q;
+            this.state.currentTopicIndex = q.topicIndex;
+            
+            this.elements.modalOverlay.style.display = 'none';
+            this.state.selectedAnswerIndex = null;
+            this.displayQuestion();
+        }
+    },
+    
+    // Jump to the next question in the list (for teacher mode)
+    jumpToNextQuestion() {
+        const currentIndex = this.data.questions.findIndex(q => q.id === this.state.currentQuestion.id);
+        const nextIndex = (currentIndex + 1) % this.data.questions.length;
+        const nextQuestionId = this.data.questions[nextIndex].id;
+        this.jumpToQuestion(nextQuestionId);
+    },
+
+    // Update UI elements based on the mode
+    updateUIVisibility() {
+        if (this.state.isTeacherMode) {
+            this.elements.modeIndicator.textContent = '先生モード';
+            this.elements.endQuizBtn.style.display = 'none';
+            this.elements.exitTeacherModeBtn.style.display = 'block';
+            this.elements.understandingButtons.style.display = 'none';
+            this.elements.teacherNextButtons.style.display = 'block';
+            this.elements.tocTitle.textContent = '問題一覧';
+        } else {
+            this.elements.modeIndicator.textContent = '';
+            this.elements.endQuizBtn.style.display = 'block';
+            this.elements.exitTeacherModeBtn.style.display = 'none';
+            this.elements.understandingButtons.style.display = 'block';
+            this.elements.teacherNextButtons.style.display = 'none';
+            this.elements.tocTitle.textContent = '目次';
+        }
+    },
+
+    // 再度問題に挑戦 (履歴の蓄積とリセット)
+    retryQuiz() {
+        const currentAttemptNumber = this.state.attemptHistory.length + 1;
+        this.state.attemptHistory.push({
+            attemptNumber: currentAttemptNumber,
+            timestamp: new Date().toISOString(),
+            reportData: JSON.parse(JSON.stringify(this.state.reportData)) // ディープコピー
+        });
+
+        this.state.currentTopicIndex = 0;
+        this.state.currentGroupIndex = 0;
+        this.state.topicGroups = [];
+        this.state.usedQuestionIds.clear();
+        
+        this.initializeReportData();
+
+        this.elements.modalOverlay.style.display = 'none';
+        this.elements.reportModal.classList.add('hidden', 'scale-95', 'opacity-0');
+        this.elements.reportModal.classList.remove('scale-100', 'opacity-100');
+        
+        this.updateUIVisibility();
+        this.loadTopic(this.state.currentTopicIndex);
+        alert(`これまでの成績を保存し、第 ${currentAttemptNumber + 1} 回目の挑戦を開始します！\n（過去に間違えた問題や理解できなかった問題が優先的に出題されます）`);
+    },
+
+    // Save progress to a JSON file
+    saveProgress() {
+        this.state.saveHistory.push(new Date().toISOString()); 
+        const saveData = {
+            studentClass: this.state.studentClass,
+            studentId: this.state.studentId,
+            studentName: this.state.studentName,
+            startedAt: this.state.startedAt,
+            resumedHistory: this.state.resumedHistory,
+            savedAt: new Date().toISOString(),
+            currentTopicIndex: this.state.currentTopicIndex,
+            currentGroupIndex: this.state.currentGroupIndex,
+            topicGroups: this.state.topicGroups,
+            usedQuestionIds: Array.from(this.state.usedQuestionIds),
+            reportData: this.state.reportData,
+            teacherModeHistory: this.state.teacherModeHistory, 
+            saveHistory: this.state.saveHistory,
+            attemptHistory: this.state.attemptHistory, // 履歴のエクスポート
+        };
+        const blob = new Blob([JSON.stringify(saveData, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const studentClass = this.state.studentClass || 'class';
+        const studentId = this.state.studentId || 'id';
+        const studentName = this.state.studentName || 'name';
+        
+        // ローカル時間でファイル名用の日付を取得
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        const date = `${yyyy}-${mm}-${dd}`;
+        
+        a.href = url;
+        a.download = `${studentClass}_${studentId}_${studentName}_biology-progress_${date}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    },
+
+    // Load progress from a JSON file to resume quiz
+    loadProgress(event) {
+        this.loadAndProcessFile(event, true);
+    },
+
+    // Load progress from a JSON file to just show the report
+    loadReport(event) {
+        this.loadAndProcessFile(event, false);
+    },
+
+    // 他教科のデータをフィルタリングして読み込む & 古いJSON構造の補完
+    loadAndProcessFile(event, startQuizAfterLoad) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const loadedData = JSON.parse(e.target.result);
+                if (loadedData.reportData && loadedData.usedQuestionIds && loadedData.studentId) {
+                    this.state.studentClass = loadedData.studentClass || '';
+                    this.state.studentId = loadedData.studentId;
+                    this.state.studentName = loadedData.studentName;
+                    this.state.startedAt = loadedData.startedAt || new Date().toISOString();
+                    this.state.resumedHistory = loadedData.resumedHistory || [];
+                    this.state.currentTopicIndex = loadedData.currentTopicIndex;
+                    this.state.currentGroupIndex = loadedData.currentGroupIndex;
+                    this.state.topicGroups = loadedData.topicGroups;
+                    this.state.usedQuestionIds = new Set(loadedData.usedQuestionIds);
+                    
+                    // 精査ロジック：attemptHistory にある「過去の成績」からも他教科のデータを排除＆データ補完
+                    this.state.attemptHistory = [];
+                    if (loadedData.attemptHistory && Array.isArray(loadedData.attemptHistory)) {
+                        loadedData.attemptHistory.forEach(att => {
+                            const filteredReportData = {};
+                            for (const topic of this.data.topics) {
+                                if (att.reportData && att.reportData[topic]) {
+                                    filteredReportData[topic] = { ...att.reportData[topic] };
+                                    // 古いJSONへの互換性対応
+                                    if (!filteredReportData[topic].wrongQuestionIds) {
+                                        filteredReportData[topic].wrongQuestionIds = [];
+                                    }
+                                }
+                            }
+                            this.state.attemptHistory.push({
+                                attemptNumber: att.attemptNumber,
+                                timestamp: att.timestamp,
+                                reportData: filteredReportData
+                            });
+                        });
+                    }
+                    
+                    // 精査ロジック：現在の「進行中の成績」からも他教科のデータを排除＆データ補完
+                    this.initializeReportData();
+                    for (const topic of this.data.topics) {
+                        if (loadedData.reportData[topic]) {
+                            this.state.reportData[topic] = { 
+                                ...this.state.reportData[topic],
+                                ...loadedData.reportData[topic] 
+                            };
+                            if (!this.state.reportData[topic].wrongQuestionIds) {
+                                this.state.reportData[topic].wrongQuestionIds = [];
+                            }
+                        }
+                    }
+                    this.state.teacherModeHistory = loadedData.teacherModeHistory || []; 
+                    this.state.saveHistory = loadedData.saveHistory || []; 
+
+                    this.elements.studentClassInput.value = this.state.studentClass;
+                    this.elements.studentIdInput.value = this.state.studentId;
+                    this.elements.studentNameInput.value = this.state.studentName;
+
+                    if (startQuizAfterLoad) {
+                        this.state.resumedHistory.push(new Date().toISOString());
+                        this.startQuiz(true);
+                    } else {
+                        this.generateReport();
+                    }
+                } else {
+                    alert('無効なファイル形式です。');
+                }
+            } catch (error) {
+                alert('ファイルの読み込みに失敗しました。');
+                console.error("Failed to parse progress file:", error);
+            }
+        };
+        reader.readAsText(file);
+        event.target.value = '';
+    },
+
+    // Initialize report data structure
+    initializeReportData() {
+        this.data.topics.forEach(topic => {
+            const topicQuestions = this.data.questions.filter(q => q.topicIndex === this.data.topics.indexOf(topic));
+            const uniqueGroups = [...new Set(topicQuestions.map(q => q.group))];
+            this.state.reportData[topic] = {
+                mistakes: 0,
+                attempts: 0,
+                completedGroups: 0,
+                totalGroups: uniqueGroups.length,
+                understoodCount: 0,
+                notUnderstoodCount: 0,
+                notUnderstoodQuestions: [],
+                wrongQuestionIds: [], // 間違えた問題のIDを記録する配列
+                reviewAttempts: 0,
+                reviewMistakes: 0,
+                reviewUnderstoodCount: 0,
+                reviewNotUnderstoodCount: 0,
+            };
+        });
+        this.state.saveHistory = []; 
+        this.state.teacherModeHistory = [];
+    },
+
+    // Load a new topic
+    loadTopic(topicIndex) {
+        this.state.currentTopicIndex = topicIndex;
+        if (!this.state.topicGroups || this.state.topicGroups.length === 0) {
+            const topicQuestions = this.data.questions.filter(q => q.topicIndex === topicIndex);
+            const uniqueGroups = [...new Set(topicQuestions.map(q => q.group))];
+            this.state.topicGroups = this.shuffleArray(uniqueGroups);
+            this.state.currentGroupIndex = 0;
+        }
+        this.loadQuestion();
+    },
+
+    // 過去に間違えた、または理解できなかった問題のIDを一括取得
+    getPriorityQuestionIds() {
+        const priorityIds = new Set();
+        
+        // 過去の周回記録から苦手な問題を集める
+        if (this.state.attemptHistory && this.state.attemptHistory.length > 0) {
+            this.state.attemptHistory.forEach(att => {
+                for (const topic in att.reportData) {
+                    const data = att.reportData[topic];
+                    if (data.wrongQuestionIds) {
+                        data.wrongQuestionIds.forEach(id => priorityIds.add(id));
+                    }
+                    if (data.notUnderstoodQuestions) {
+                        data.notUnderstoodQuestions.forEach(id => priorityIds.add(id));
+                    }
+                }
+            });
+        }
+        
+        // 直前のレポートデータ（ロード直後など）からも集める
+        for (const topic in this.state.reportData) {
+            const data = this.state.reportData[topic];
+            if (data && data.wrongQuestionIds) {
+                data.wrongQuestionIds.forEach(id => priorityIds.add(id));
+            }
+            if (data && data.notUnderstoodQuestions) {
+                data.notUnderstoodQuestions.forEach(id => priorityIds.add(id));
+            }
+        }
+        return Array.from(priorityIds);
+    },
+
+    // グループ内の問題からランダム・かつ苦手問題を優先的に抽出
+    loadQuestion() {
+        if (this.state.currentGroupIndex >= this.state.topicGroups.length) {
+            this.state.currentTopicIndex++;
+            this.state.topicGroups = []; 
+            if (this.state.currentTopicIndex >= this.data.topics.length) {
+                this.generateReport();
+                return;
+            } else {
+                this.loadTopic(this.state.currentTopicIndex);
+                return;
+            }
+        }
+
+        const groupName = this.state.topicGroups[this.state.currentGroupIndex];
+        
+        const availableQuestions = this.data.questions.filter(q => 
+            q.topicIndex === this.state.currentTopicIndex &&
+            q.group === groupName &&
+            !this.state.usedQuestionIds.has(q.id)
+        );
+
+        if (availableQuestions.length > 0) {
+            let selectedQuestion = null;
+            
+            // 苦手問題のリストを取得
+            const priorityIds = this.getPriorityQuestionIds();
+            
+            // 出題可能な問題のうち、苦手問題に該当するものを絞り込む
+            const priorityQuestions = availableQuestions.filter(q => priorityIds.includes(q.id));
+
+            if (priorityQuestions.length > 0) {
+                // 苦手問題があれば、その中からランダムに選ぶ
+                const randomIndex = Math.floor(Math.random() * priorityQuestions.length);
+                selectedQuestion = priorityQuestions[randomIndex];
+            } else {
+                // 苦手問題がなければ、全体からランダムに選ぶ
+                const randomIndex = Math.floor(Math.random() * availableQuestions.length);
+                selectedQuestion = availableQuestions[randomIndex];
+            }
+
+            this.state.currentQuestion = selectedQuestion;
+            this.state.usedQuestionIds.add(this.state.currentQuestion.id);
+            this.displayQuestion();
+        } else {
+            this.advance(true);
+        }
+    },
+
+    // Display the current question
+    displayQuestion() {
+        const q = this.state.currentQuestion;
+        this.elements.currentTopicTitle.textContent = this.data.topics[q.topicIndex];
+        this.elements.questionText.innerHTML = q.question;
+        this.elements.optionsGrid.innerHTML = '';
+        
+        q.options.forEach((option, index) => {
+            const button = document.createElement('button');
+            button.className = 'option-btn w-full text-left p-3 border-2 border-gray-300 rounded-lg hover:bg-blue-50 flex flex-col items-center justify-center space-y-2';
+            
+            if (typeof option === 'object' && option.svg) {
+                button.innerHTML = `<span>${option.text}</span>${option.svg}`;
+            } else {
+                button.innerHTML = `<span>${option}</span>`;
+            }
+
+            button.onclick = () => this.selectAnswer(index);
+            this.elements.optionsGrid.appendChild(button);
+        });
+
+        this.elements.checkAnswerBtn.disabled = true;
+        this.elements.questionArea.style.display = 'block';
+        this.elements.explanationArea.style.display = 'none';
+        
+        this.renderTOC();
+        
+        setTimeout(() => this.renderKaTeX(this.elements.questionArea), 0);
+    },
+
+    // Handle answer selection
+    selectAnswer(index) {
+        this.state.selectedAnswerIndex = index;
+        const buttons = this.elements.optionsGrid.querySelectorAll('button');
+        buttons.forEach((btn, i) => {
+            btn.classList.toggle('selected', i === index);
+        });
+        this.elements.checkAnswerBtn.disabled = false;
+    },
+
+    // 不正解だった問題を wrongQuestionIds に記録する
+    checkAnswer() {
+        if (this.state.selectedAnswerIndex === null) return;
+        const q = this.state.currentQuestion;
+        const isCorrect = this.state.selectedAnswerIndex === q.answer;
+        this.state.answeredCorrectly = isCorrect;
+
+        if (!this.state.isTeacherMode) {
+            const topicName = this.data.topics[q.topicIndex];
+            if (this.state.isReviewMode) {
+                this.state.reportData[topicName].reviewAttempts++;
+                if (!isCorrect) this.state.reportData[topicName].reviewMistakes++;
+            } else {
+                this.state.reportData[topicName].attempts++;
+                if (!isCorrect) {
+                    this.state.reportData[topicName].mistakes++;
+                    
+                    // 不正解問題IDを記録
+                    if (!this.state.reportData[topicName].wrongQuestionIds) {
+                         this.state.reportData[topicName].wrongQuestionIds = [];
+                    }
+                    if (!this.state.reportData[topicName].wrongQuestionIds.includes(q.id)) {
+                        this.state.reportData[topicName].wrongQuestionIds.push(q.id);
+                    }
+                }
+            }
+        }
+
+        this.showExplanation();
+    },
+
+    // Show explanation and feedback buttons
+    showExplanation() {
+        const q = this.state.currentQuestion;
+        this.elements.questionArea.style.display = 'none';
+        this.elements.explanationArea.style.display = 'block';
+
+        this.elements.resultTitle.textContent = this.state.answeredCorrectly ? '正解！' : '不正解';
+        this.elements.explanationArea.className = this.state.answeredCorrectly 
+            ? 'mt-6 bg-white p-6 md:p-8 rounded-xl shadow-lg border-t-8 border-green-500'
+            : 'mt-6 bg-white p-6 md:p-8 rounded-xl shadow-lg border-t-8 border-red-500';
+        
+        const correctAnswer = q.options[q.answer];
+        if (typeof correctAnswer === 'object' && correctAnswer.svg) {
+            this.elements.correctAnswerText.innerHTML = `<span>${correctAnswer.text}</span>${correctAnswer.svg}`;
+        } else {
+            this.elements.correctAnswerText.innerHTML = `<span>${correctAnswer}</span>`;
+        }
+
+        this.elements.explanationText.innerHTML = q.explanation;
+        
+        setTimeout(() => this.renderKaTeX(this.elements.explanationArea), 0);
+    },
+
+    // Handle "understood" or "not understood" feedback
+    handleUnderstanding(understood) {
+        const topicName = this.data.topics[this.state.currentQuestion.topicIndex];
+        const questionId = this.state.currentQuestion.id;
+
+        if (this.state.isReviewMode) {
+            if (understood) {
+                this.state.reportData[topicName].reviewUnderstoodCount++;
+            } else {
+                this.state.reportData[topicName].reviewNotUnderstoodCount++;
+            }
+        } else {
+            const notUnderstoodList = this.state.reportData[topicName].notUnderstoodQuestions;
+            if (understood) {
+                this.state.reportData[topicName].understoodCount++;
+                const index = notUnderstoodList.indexOf(questionId);
+                if (index > -1) notUnderstoodList.splice(index, 1);
+            } else {
+                this.state.reportData[topicName].notUnderstoodCount++;
+                if (!notUnderstoodList.includes(questionId)) {
+                    notUnderstoodList.push(questionId);
+                }
+            }
+        }
+
+        if (this.state.isReviewMode) {
+            this.loadNextReviewQuestion();
+        } else {
+            const success = this.state.answeredCorrectly && understood;
+            this.advance(success);
+        }
+    },
+
+    // Advance to the next question/topic
+    advance(success) {
+        if (success) {
+            const topicName = this.data.topics[this.state.currentTopicIndex];
+            this.state.reportData[topicName].completedGroups++;
+            this.state.currentGroupIndex++;
+        }
+        
+        if (!this.state.isTeacherMode) {
+            this.state.questionCount++;
+            if (this.state.questionCount >= this.state.questionLimit) {
+                alert('設定した問題数に到達しました。お疲れ様でした！');
+                this.generateReport();
+                return;
+            }
+        }
+        
+        this.loadQuestion();
+    },
+
+    // Review Mode Logic
+    startReview() {
+        this.state.isReviewMode = true;
+        let reviewQueue = [];
+        this.data.topics.forEach(topicName => {
+            const topicData = this.state.reportData[topicName];
+            if (topicData.notUnderstoodQuestions && topicData.notUnderstoodQuestions.length > 0) {
+                reviewQueue = reviewQueue.concat(topicData.notUnderstoodQuestions);
+            }
+        });
+
+        this.state.reviewQueue = this.shuffleArray(reviewQueue);
+        this.elements.modalOverlay.style.display = 'none';
+        this.elements.sidebar.style.display = 'none';
+        this.elements.modeIndicator.textContent = '復習モード';
+        this.loadNextReviewQuestion();
+    },
+
+    loadNextReviewQuestion() {
+        if (this.state.reviewQueue.length === 0) {
+            this.state.isReviewMode = false;
+            this.elements.sidebar.style.display = 'block';
+            this.elements.modeIndicator.textContent = '';
+            alert('復習が完了しました！');
+            this.generateReport();
+            return;
+        }
+
+        const nextQuestionId = this.state.reviewQueue.shift();
+        const nextQuestion = this.data.questions.find(q => q.id === nextQuestionId);
+        this.state.currentQuestion = nextQuestion;
+        this.displayQuestion();
+    },
+
+    // 表示をリッチにしたレポート画面の生成
+    generateReport() {
+        this.elements.reportStudentInfo.innerHTML = `
+            <p><strong>クラス:</strong> ${this.state.studentClass}</p>
+            <p><strong>出席番号:</strong> ${this.state.studentId}</p>
+            <p><strong>名前:</strong> ${this.state.studentName}</p>
+        `;
+        
+        let totalNotUnderstoodQuestions = 0;
+        let historyTablesHTML = '';
+        
+        // 過去の周回履歴の学習成果テーブルを表示
+        if (this.state.attemptHistory && this.state.attemptHistory.length > 0) {
+            this.state.attemptHistory.forEach(att => {
+                historyTablesHTML += `<h2 class="text-2xl font-bold text-gray-700 mt-8 mb-4">学習成果 (第 ${att.attemptNumber} 回目の挑戦)</h2>`;
+                historyTablesHTML += this.generateReportTableForData(att.reportData, false);
+            });
+        }
+
+        // 現在の挑戦の学習成果テーブル
+        const currentAttemptNum = this.state.attemptHistory ? this.state.attemptHistory.length + 1 : 1;
+        let tableHTML = `<h2 class="text-2xl font-bold text-sky-800 mt-8 mb-4">学習成果 (第 ${currentAttemptNum} 回目: 現在の挑戦)</h2>` + this.generateReportTableForData(this.state.reportData, false);
+        
+        this.elements.reportContent.innerHTML = historyTablesHTML + tableHTML;
+
+        // 復習モードのテーブル（現在の挑戦分のみ）
+        const totalReviewAttempts = Object.values(this.state.reportData).reduce((sum, d) => sum + (d.reviewAttempts || 0), 0);
+        if (totalReviewAttempts > 0) {
+            let reviewTableHTML = `<h2 class="text-2xl font-bold text-sky-800 mt-8 mb-4">復習モードの成果 (現在の挑戦)</h2>` + this.generateReportTableForData(this.state.reportData, true);
+            this.elements.reportReviewContent.innerHTML = reviewTableHTML;
+        } else {
+            this.elements.reportReviewContent.innerHTML = '';
+        }
+        
+        // 先生モードの利用履歴
+        const teacherInfoDiv = this.elements.reportTeacherModeInfo;
+        if (this.state.teacherModeHistory && this.state.teacherModeHistory.length > 0) {
+            let teacherHTML = `<h2 class="text-2xl font-bold text-gray-700 mt-8 mb-4">先生モード利用履歴</h2>`;
+            teacherHTML += `<p>利用回数: ${this.state.teacherModeHistory.length}回</p>`;
+            teacherHTML += `<ul class="list-disc list-inside">`;
+            this.state.teacherModeHistory.forEach(ts => {
+                teacherHTML += `<li>${new Date(ts).toLocaleString()}</li>`;
+            });
+            teacherHTML += `</ul>`;
+            teacherInfoDiv.innerHTML = teacherHTML;
+        } else {
+            teacherInfoDiv.innerHTML = '';
+        }
+
+        // 学習の記録（タイムライン）の生成
+        const historySection = this.elements.reportHistorySection;
+        let historyHTML = `<h2 class="text-2xl font-bold text-gray-700 mt-8 mb-4">学習の記録</h2>
+                           <div class="border-l-2 border-sky-200 ml-3 pl-8 space-y-8 relative">`;
+
+        if (this.state.startedAt) {
+            historyHTML += `
+                <div class="relative">
+                    <div class="absolute -left-[42px] top-1 bg-sky-500 rounded-full h-5 w-5 border-4 border-white"></div>
+                    <h3 class="font-bold text-sky-700">初期学習開始</h3>
+                    <p class="text-gray-600">${new Date(this.state.startedAt).toLocaleString()}</p>
+                </div>`;
+        }
+
+        // 過去の周回完了記録をタイムラインに詳細表示
+        if (this.state.attemptHistory && this.state.attemptHistory.length > 0) {
+            this.state.attemptHistory.forEach(att => {
+                let attMistakes = 0;
+                let attAttempts = 0;
+                for (const topic in att.reportData) {
+                    attMistakes += att.reportData[topic].mistakes || 0;
+                    attAttempts += att.reportData[topic].attempts || 0;
+                }
+                const accuracy = attAttempts > 0 ? Math.round(((attAttempts - attMistakes) / attAttempts) * 100) : 100;
+                historyHTML += `
+                    <div class="relative">
+                        <div class="absolute -left-[42px] top-1 bg-orange-500 rounded-full h-5 w-5 border-4 border-white"></div>
+                        <h3 class="font-bold text-orange-700">第 ${att.attemptNumber} 回目の挑戦完了</h3>
+                        <p class="text-sm font-semibold text-gray-700">（間違い数: ${attMistakes}問 / 正答率: ${accuracy}%）</p>
+                        <p class="text-gray-600">${new Date(att.timestamp).toLocaleString()}</p>
+                    </div>`;
+            });
+        }
+
+        if (this.state.resumedHistory && this.state.resumedHistory.length > 0) {
+            historyHTML += `
+                <div class="relative">
+                    <div class="absolute -left-[42px] top-1 bg-yellow-500 rounded-full h-5 w-5 border-4 border-white"></div>
+                    <h3 class="font-bold text-yellow-700">再開履歴 (${this.state.resumedHistory.length}回)</h3>
+                    <ul class="list-disc list-inside text-gray-600 mt-1">`;
+            this.state.resumedHistory.forEach(ts => {
+                historyHTML += `<li>${new Date(ts).toLocaleString()}</li>`;
+            });
+            historyHTML += `</ul></div>`;
+        }
+
+        if (this.state.saveHistory && this.state.saveHistory.length > 0) {
+             historyHTML += `
+                <div class="relative">
+                    <div class="absolute -left-[42px] top-1 bg-green-500 rounded-full h-5 w-5 border-4 border-white"></div>
+                    <h3 class="font-bold text-green-700">進捗保存履歴 (${this.state.saveHistory.length}回)</h3>
+                    <ul class="list-disc list-inside text-gray-600 mt-1">`;
+            this.state.saveHistory.forEach(ts => {
+                historyHTML += `<li>${new Date(ts).toLocaleString()}</li>`;
+            });
+            historyHTML += `</ul></div>`;
+        }
+
+        historyHTML += `</div>`;
+        historySection.innerHTML = historyHTML;
+
+        // 復習ボタンの制御
+        Object.values(this.state.reportData).forEach(data => {
+            if (data.notUnderstoodQuestions) {
+                totalNotUnderstoodQuestions += data.notUnderstoodQuestions.length;
+            }
+        });
+        if (totalNotUnderstoodQuestions > 0) {
+            this.elements.reviewBtn.classList.remove('hidden');
+            this.elements.reviewBtn.textContent = `復習を開始する (${totalNotUnderstoodQuestions}問)`;
+        } else {
+            this.elements.reviewBtn.classList.add('hidden');
+        }
+        
+        this.elements.modalOverlay.style.display = 'flex';
+        this.elements.startModal.style.display = 'none';
+        this.elements.reportModal.classList.remove('hidden', 'scale-95', 'opacity-0');
+        this.elements.reportModal.classList.add('scale-100', 'opacity-100');
+    },
+
+    // 特定の reportData を元にテーブルを生成
+    generateReportTableForData(reportData, isReview) {
+        let totalMistakes = 0, totalCompleted = 0, totalGroups = 0, totalUnderstood = 0, totalNotUnderstood = 0, totalAttempts = 0;
+        const prefix = isReview ? 'review' : '';
+        const header = isReview ? 
+            ['単元名', '挑戦数', '間違い数', '理解度'] : 
+            ['単元名', '挑戦数', '間違い数', '達成度', '理解度'];
+        let tableHTML = `
+            <table class="w-full text-left border-collapse">
+                <thead><tr class="bg-gray-100">${header.map(h => `<th class="p-3 border-b-2 border-gray-200 font-bold ${h !== '単元名' ? 'text-center' : ''}">${h}</th>`).join('')}</tr></thead>
+                <tbody>`;
+                
+        this.data.topics.forEach(topicName => {
+            const data = reportData[topicName];
+            if (!data) return; // 対象データがない場合はスキップ
+            const attempts = data[`${prefix}attempts`] || 0;
+            if (isReview && attempts === 0) return;
+            
+            const mistakes = data[`${prefix}mistakes`] || 0;
+            const understood = data[`${prefix}understoodCount`] || 0;
+            const notUnderstood = data[`${prefix}notUnderstoodCount`] || 0;
+            const achievement = !isReview && data.totalGroups > 0 ? (data.completedGroups / data.totalGroups) * 100 : 0;
+            const understandingTotal = understood + notUnderstood;
+            const understandingRate = understandingTotal > 0 ? (understood / understandingTotal) * 100 : 0;
+            
+            totalAttempts += attempts;
+            totalMistakes += mistakes;
+            totalUnderstood += understood;
+            totalNotUnderstood += notUnderstood;
+            if (!isReview) {
+                totalCompleted += data.completedGroups;
+                totalGroups += data.totalGroups;
+            }
+            tableHTML += `
+                <tr>
+                    <td class="p-3 border-b border-gray-200">${topicName}</td>
+                    <td class="p-3 border-b border-gray-200 text-center">${attempts}</td>
+                    <td class="p-3 border-b border-gray-200 text-center">${mistakes}</td>
+                    ${!isReview ? `<td class="p-3 border-b border-gray-200"><div class="w-full bg-gray-200 rounded-full h-4"><div class="bg-blue-500 h-4 rounded-full text-xs text-white text-center leading-4" style="width: ${achievement.toFixed(0)}%">${achievement.toFixed(0)}%</div></div></td>` : ''}
+                    <td class="p-3 border-b border-gray-200"><div class="w-full bg-gray-200 rounded-full h-4"><div class="bg-purple-500 h-4 rounded-full text-xs text-white text-center leading-4" style="width: ${understandingRate.toFixed(0)}%">${understandingRate.toFixed(0)}%</div></div></td>
+                </tr>`;
+        });
+        
+        const overallAchievement = !isReview && totalGroups > 0 ? (totalCompleted / totalGroups) * 100 : 0;
+        const overallUnderstandingTotal = totalUnderstood + totalNotUnderstood;
+        const overallUnderstandingRate = overallUnderstandingTotal > 0 ? (totalUnderstood / overallUnderstandingTotal) * 100 : 0;
+        
+        tableHTML += `
+                </tbody>
+                <tfoot class="font-bold bg-gray-50">
+                    <tr>
+                        <td class="p-3 border-t-2 border-gray-300">総合</td>
+                        <td class="p-3 border-t-2 border-gray-300 text-center">${totalAttempts}</td>
+                        <td class="p-3 border-t-2 border-gray-300 text-center">${totalMistakes}</td>
+                        ${!isReview ? `<td class="p-3 border-t-2 border-gray-300"><div class="w-full bg-gray-200 rounded-full h-4"><div class="bg-green-500 h-4 rounded-full text-xs text-white text-center leading-4" style="width: ${overallAchievement.toFixed(0)}%">${overallAchievement.toFixed(0)}%</div></div></td>` : ''}
+                        <td class="p-3 border-t-2 border-gray-300"><div class="w-full bg-gray-200 rounded-full h-4"><div class="bg-purple-600 h-4 rounded-full text-xs text-white text-center leading-4" style="width: ${overallUnderstandingRate.toFixed(0)}%">${overallUnderstandingRate.toFixed(0)}%</div></div></td>
+                    </tr>
+                </tfoot>
+            </table>`;
+        return tableHTML;
+    },
+
+    // Render the Table of Contents
+    renderTOC() {
+        this.elements.toc.innerHTML = '';
+        if (this.state.isTeacherMode) {
+            this.data.topics.forEach((topic, index) => {
+                const details = document.createElement('details');
+                details.className = 'toc-topic-group';
+                if (index === this.state.currentTopicIndex) {
+                    details.open = true;
+                }
+                const summary = document.createElement('summary');
+                summary.textContent = topic;
+                details.appendChild(summary);
+
+                const questionList = document.createElement('ul');
+                questionList.className = 'ml-4 mt-1 space-y-1';
+
+                const topicQuestions = this.data.questions.filter(q => q.topicIndex === index);
+                topicQuestions.forEach(q => {
+                    const li = document.createElement('li');
+                    const button = document.createElement('button');
+                    button.className = 'toc-question-btn';
+                    if (this.state.currentQuestion && q.id === this.state.currentQuestion.id) {
+                        button.classList.add('active');
+                    }
+                    const plainText = q.question.replace(/<[^>]+>/g, '');
+                    button.textContent = `Q${q.id}: ${plainText}`;
+                    button.title = plainText;
+                    button.onclick = () => this.jumpToQuestion(q.id);
+                    li.appendChild(button);
+                    questionList.appendChild(li);
+                });
+
+                details.appendChild(questionList);
+                this.elements.toc.appendChild(details);
+            });
+        } else {
+            this.data.topics.forEach((topic, index) => {
+                const li = document.createElement('li');
+                li.textContent = topic;
+                li.className = 'toc-item p-3 rounded-md transition-colors';
+                if (index < this.state.currentTopicIndex) {
+                    li.classList.add('completed');
+                } else if (index === this.state.currentTopicIndex) {
+                    li.classList.add('active');
+                }
+                this.elements.toc.appendChild(li);
+            });
+        }
+        setTimeout(() => this.renderKaTeX(this.elements.toc), 0);
+    },
+
+    // KaTeX描画関数
+    renderKaTeX(element) {
+        if (typeof renderMathInElement === 'function' && element) {
+            try {
+                renderMathInElement(element, this.katexOptions);
+            } catch (e) {
+                console.error("Dynamic KaTeX rendering error:", e);
+            }
+        } else if (typeof renderMathInElement === 'undefined') {
+            console.warn("KaTeX not loaded, retrying dynamic render...");
+            setTimeout(() => this.renderKaTeX(element), 100);
+        }
+    },
+
+    // Utility to shuffle an array
+    shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    },
+
+    returnToStart() {
+        this.elements.modalOverlay.style.display = 'flex';
+        this.elements.reportModal.classList.add('hidden', 'scale-95', 'opacity-0');
+        this.elements.reportModal.classList.remove('scale-100', 'opacity-100');
+        this.elements.startModal.style.display = 'block';
+        this.elements.studentClassInput.value = '';
+        this.elements.studentIdInput.value = '';
+        this.elements.studentNameInput.value = '';
+    }
+};
+
+// Initialize the application when the DOM is ready
+document.addEventListener('DOMContentLoaded', () => {
+    console.log("DOM fully loaded and parsed. Initializing app...");
+    try {
+        window.app.init();
+        console.log("App initialized successfully.");
+    } catch (e) {
+        console.error("Failed to initialize app:", e);
+        alert("アプリケーションの初期化に失敗しました。コンソールを確認してください。");
+    }
+});
+</script>
+
+</body>
+</html>
