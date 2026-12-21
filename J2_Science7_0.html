@@ -133,7 +133,13 @@
             <h1 class="text-3xl font-bold text-sky-800 mb-4">化学・物理分野<br>理解度チェック</h1>
             <p class="text-gray-600 mb-6">はじめに、モードを選択するか、出席番号と名前を入力してください。Google Classroomの課題にJSONファイルを添付して提出してください。</p>
             <div class="space-y-4 mb-6">
-   	        <input type="text" id="student-class-input" placeholder="クラス (例: A)" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <select id="student-class-input" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="">クラスを選択してください</option>
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                    <option value="C">C</option>
+                    <option value="D">D</option>
+                </select>
                 <input type="text" id="student-id-input" placeholder="出席番号" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                 <input type="text" id="student-name-input" placeholder="名前" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
 		<select id="question-limit-select" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
